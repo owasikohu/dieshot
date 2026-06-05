@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Phase-4 helper (ANY chip): diff a DUT's output vectors against golden expected
 vectors and report match %. Works for register dumps, ALU results, decoder maps,
-instruction traces, ROM read-backs, FSM outputs, audio samples, etc.
+instruction traces, ROM read-backs, FSM outputs, etc.
 
 Each file is one record per line. A line may have multiple whitespace-separated
 fields; comparison is field-wise. Values parse as int (supports 0x.. hex) when

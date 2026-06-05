@@ -4,14 +4,13 @@ description: >
   Reverse-engineer ANY integrated circuit from a die-shot photo + datasheet into a
   functional-compatible netlist / behavioral HDL, and verify it with an HDL simulator.
   Works for any chip class: CPUs/MCUs, ALUs & datapaths, address decoders/PLAs/control
-  logic, memories/ROMs, state machines, bus/peripheral controllers, sound chips, video
-  chips, glue logic. Use when the user wants to: reverse-engineer a chip or one of its
-  blocks from die images, build behavioral Verilog of an old NMOS/PMOS/CMOS chip, read
-  gigapixel die photos, floorplan a die, extract structure/devices, or validate generated
-  HDL against documented behavior. Triggers: "die shot", "dieshot", "ダイショット",
-  "reverse engineer this chip", "netlist from die", "HDL from datasheet+die",
-  siliconpr0n / visual6502 images. Produces FUNCTIONAL compatibility; bit/cycle-exact
-  needs real-chip validation.
+  logic, memories/ROMs, state machines, bus/peripheral controllers, glue logic. Use when
+  the user wants to: reverse-engineer a chip or one of its blocks from die images, build
+  behavioral Verilog of an old NMOS/PMOS/CMOS chip, read gigapixel die photos, floorplan a
+  die, extract structure/devices, or validate generated HDL against documented behavior.
+  Triggers: "die shot", "dieshot", "ダイショット", "reverse engineer this chip",
+  "netlist from die", "HDL from datasheet+die", siliconpr0n / visual6502 images.
+  Produces FUNCTIONAL compatibility; bit/cycle-exact needs real-chip validation.
 ---
 
 # Die-shot → functional-compatible HDL (any chip)
@@ -38,8 +37,7 @@ inference, and validation separate so you can't fool yourself.
   `scipy`, `numpy`, `pillow`, `networkx`, `shapely`, `matplotlib`. DB = stdlib `sqlite3`.
 - HDL sim: **Icarus Verilog** (`iverilog -g2012` / `vvp`). Verilator/yosys/GTKWave optional
   (micromamba + conda-forge, no sudo).
-- Bundled helpers in `scripts/`: `make_overview.py` (any chip), `compare_vectors.py` (any
-  chip), plus domain examples `gen_opl_tables.py` & `fft_verify.py` (sound chips).
+- Bundled helpers in `scripts/`: `make_overview.py` (Phase 1), `compare_vectors.py` (Phase 4).
 
 ## The pipeline
 
@@ -51,7 +49,6 @@ expectations. The contract depends on chip class:
 - decoder/PLA/control: input→output mapping, sequencing.
 - memory/ROM: address map, contents (from datasheet/dump if any), timing.
 - FSM/controller: states, transitions, outputs.
-- sound/video: register map, signal chain, output semantics (one specialization).
 Decide the bar explicitly (register read-back / output-vector / cycle match) and flag anything
 the spec can't determine as "needs real-chip". This spec is your scoring rubric and is
 independent of any existing implementation.
@@ -64,7 +61,7 @@ independent of any existing implementation.
   buses), counter/shift chain (short 1-D chain), random/standard-cell logic, pad ring.
   Map to the datasheet block diagram / known floorplan.
 - Parallel subagents can classify many tiles fast — **give them NEUTRAL file names and prompts**
-  (a path like `cpu/`, `alu/`, `timer/` biases them into naming the block; that pollutes the
+  (a path like `cpu/`, `alu/`, `decoder/` biases them into naming the block; that pollutes the
   observation). Cross-check the strongest claims by reading them yourself.
 
 ### Phase 2 — Reconstruct sub-blocks one at a time (observe → interpret → write → verify)
@@ -75,15 +72,15 @@ independent of any existing implementation.
    only — naive thresholding on raw metal is mostly false positives.
 2. **Interpret (docs+domain):** map structure→function from the datasheet + domain knowledge
    (NMOS dynamic logic needs 2-phase φ1/φ2; depletion device = pull-up load; how counters/
-   LFSRs/ALUs/decoders/microcode/PG/EG work). Record `inferred`/`datasheet`.
+   LFSRs/ALUs/decoders/microcode work). Record `inferred`/`datasheet`.
 3. **Write behavioral Verilog.** Tag every fact `[OBS]` (die) / `[DS]` (datasheet/math) /
-   `[APPROX]` (functional placeholder). Generate any math-defined data (e.g. sine/exp tables)
-   from formulas — never copy contents from an existing core.
+   `[APPROX]` (functional placeholder). Generate any math-defined data from formulas — never
+   copy contents from an existing core.
 4. **Verify with iverilog** against Phase-0 expectations:
    `iverilog -g2012 -o /tmp/t.vvp dut.v tb.v && vvp /tmp/t.vvp`. Fix-loop until documented
    properties pass. Verification idiom by class: CPU → run known instruction sequences, check
    registers/flags/bus; ALU → operation truth tables; decoder/PLA → input→output table; ROM →
-   read-back vs known contents; FSM → state-transition sequences; sound → FFT/WAV.
+   read-back vs known contents; FSM → state-transition sequences.
 
 ### Phase 3 — Integrate
 - Wire blocks per the floorplan/top-level; resolve clocking (2-phase → clock enables), reset,
@@ -97,8 +94,8 @@ independent of any existing implementation.
 - Score against ground truth that is NOT an existing reimplementation:
   - golden vectors from the datasheet/spec (`scripts/compare_vectors.py`: diff DUT output vs
     expected, report match %, list mismatches).
-  - domain checks: CPU instruction-result tables; ALU arithmetic; decoder maps; for audio, FFT
-    peaks at frequencies PREDICTED BY YOUR OWN formula + a WAV (`scripts/fft_verify.py`).
+  - domain checks: CPU instruction-result tables; ALU arithmetic; decoder maps; ROM read-backs;
+    FSM state traces.
   - real-chip I/O capture if available — the only route to bit/cycle-exact.
 - Report % matched, discrepancies, and an honest provenance tally (observed vs inferred vs
   datasheet vs copied) — state what the die actually contributed.
@@ -109,7 +106,7 @@ independent of any existing implementation.
    observation; bring in the datasheet only at interpret time.
 3. **provenance separation** — `observed | observed-direct | inferred | datasheet`, so you can
    later measure "how much came from the die alone."
-4. **Tag [APPROX]** — any guessed unit/scaling/curve/timing; these are exactly what reads/sounds
+4. **Tag [APPROX]** — any guessed unit/scaling/curve/timing; these are exactly what reads
    "close but off" and what a real-chip loop must calibrate.
 5. **Generate, don't copy** — math-defined data from formulas; original RTL.
 
@@ -127,9 +124,4 @@ independent of any existing implementation.
 python scripts/make_overview.py die.jpg work/ov            # Phase1: overview + scout tiles
 iverilog -g2012 -o /tmp/t.vvp block.v tb_block.v && vvp /tmp/t.vvp   # Phase2/3: verify
 python scripts/compare_vectors.py dut_out.txt golden.txt   # Phase4: golden-vector diff (any chip)
-# sound-chip specialization:
-python scripts/gen_opl_tables.py work/                      #   math-defined sine/exp tables
-python scripts/fft_verify.py samples.txt 49716 --expect-bins ...   # spectral check + WAV
 ```
-Worked examples (if present): `work/ym2151/` (timer block), `work/vrc7/` (FM core);
-methodology notes: `METHODOLOGY.md`, `FUNCTIONAL_HDL_GUIDE.md`.

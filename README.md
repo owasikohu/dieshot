@@ -14,8 +14,6 @@
 | `dieshot-to-hdl/SKILL.md` | **本体**: 全チップ対応の5フェーズ・ワークフロー（規律・限界・検証イディオム込み） |
 | `dieshot-to-hdl/scripts/make_overview.py` | 巨大画像→俯瞰＋スカウトタイル (Phase1, 汎用) |
 | `dieshot-to-hdl/scripts/compare_vectors.py` | golden-vector 比較 (Phase4, 汎用) |
-| `dieshot-to-hdl/scripts/gen_opl_tables.py` | sine/exp テーブルを数式生成（音源specialization） |
-| `dieshot-to-hdl/scripts/fft_verify.py` | FFT照合＋WAV出力（音源specialization） |
 | `requirements.txt` | Python依存（pyvips[binary], opencv, numpy 等） |
 
 ## 5フェーズ・パイプライン
@@ -24,7 +22,7 @@
 1. **フロアプラン** — 俯瞰→構造シグネチャでブロック分類（ROM/PLA/regfile/datapath/FSM…）
 2. **サブブロック復元** — 観測(die)→解釈(docs)→Verilog→iverilog検証 を1ブロックずつ
 3. **結合** — 結線・クロック整合・時間多重。結合でしか出ないバグを潰す
-4. **独立検証** — 自分の式から予測したgolden/FFTで採点、可能なら実機I/Oで照合
+4. **独立検証** — 仕様から導いたgolden vectorで採点、可能なら実機I/Oで照合
 
 ## 守る規律
 
