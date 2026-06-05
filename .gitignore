@@ -1,0 +1,8 @@
+.venv/
+work/
+old/
+*.jpg
+*.png
+*.webp
+*:Zone.Identifier
+__pycache__/
